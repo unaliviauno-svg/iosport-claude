@@ -30,5 +30,4 @@ An experimental compatibility environment for running **self-built** iOS (ARM64 
 - No code-signing bypasses, no extracted signing keys, no App Store or FairPlay-encrypted binaries.
 - No Apple SDKs, dyld caches, or proprietary framework binaries in this repo.
 
-## License
-Not yet chosen.
+
