@@ -1,0 +1,89 @@
+# ---- Build output ----
+build/
+out/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+*.o
+*.obj
+*.a
+*.so
+*.dylib
+*.exe
+*.d
+# Rust build output
+target/
+Cargo.lock.bak
+
+# ---- Android / Gradle / Kotlin ----
+.gradle/
+*.apk
+*.aab
+*.dex
+local.properties
+captures/
+.externalNativeBuild/
+.cxx/
+android/**/build/
+*.keystore
+*.jks
+
+# ---- Python tooling ----
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+
+# ---- Editors / OS ----
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ---- Logs, dumps, captures from ADB testing ----
+*.log
+logcat*.txt
+*.pcap
+*.hprof
+tombstone_*
+artifacts/
+tmp/
+screenshots/
+
+# ---- Emulator / VM artifacts (large, machine-specific) ----
+*.img
+*.qcow2
+*.vdi
+*.vmdk
+*.avd/
+*.ini.local
+snapshots/
+
+# ---- Secrets and machine-local config ----
+.env
+.env.*
+*.key
+*.pem
+adb.local.json
+device-profiles.local/
+
+# ---- Apple material: never commit ----
+*.ipa
+*.dSYM/
+*.xcarchive
+SDKs/
+*.sdk/
+iPhoneOS*.sdk
+MacOSX*.sdk
+dyld_shared_cache*
+
+# ---- Test fixtures: only small, self-built, source-available binaries ----
+!tests/fixtures/
+!tests/fixtures/*.m
+!tests/fixtures/*.c
+!tests/fixtures/*.h
+!tests/fixtures/README.md
