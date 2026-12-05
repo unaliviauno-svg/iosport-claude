@@ -4,5 +4,17 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
+# Optional: -DINFERNO_SANITIZE=ON for ASan+UBSan (host builds)
+option(INFERNO_SANITIZE "Build with AddressSanitizer and UBSan" OFF)
+if(INFERNO_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-omit-frame-pointer)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+add_subdirectory(loader)
 add_subdirectory(runtime)
-# add_subdirectory(loader)   # Phase 3
+add_subdirectory(tools)
+if(NOT ANDROID)
+  enable_testing()
+  add_subdirectory(tests/unit)
+endif()

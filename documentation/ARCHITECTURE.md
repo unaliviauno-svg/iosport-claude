@@ -142,7 +142,7 @@ Order: (1) CPU software rasterizer writing into an `ANativeWindow` buffer, (2) G
 |---|---|---|
 | POSIX file/socket/pthread calls | Map libSystem entry points to bionic. Struct layouts and constants differ (errno values, `stat`, `O_*` flags, `sigaction`), needs translation tables | F1 |
 | Darwin syscalls | Apps call libSystem, but libSystem itself uses `svc #0x80` with Darwin numbers. Since we replace libSystem, the *app* rarely issues raw syscalls; code that does needs trap handling | F2 |
-| Thread-local storage | Darwin arm64 uses `TPIDRRO_EL0` for TLS base. Linux does not populate that register for user processes **(verify)**, and userspace cannot write it. Compiled code reading it (e.g., via `mrs x0, tpidrro_el0`) needs binary patching, trap-and-emulate, or a compiler-flag workaround for our own fixtures | **F3, a key risk** |
+| Thread-local storage | **Measured (Week 3):** clang for arm64 iOS emits no `TPIDRRO_EL0` access in app code. A `__thread` variable is reached through a descriptor in `__thread_vars` (`ldr x8,[x0]; blr x8`), a function pointer the runtime supplies. `TPIDRRO_EL0` is only read inside Apple's own libSystem/libobjc, which we replace. Remaining work: implement the TLV thunk plus `__thread_data`/`__thread_bss` initial images | F2 (was F3) |
 | Mach traps and ports | Kernel feature. On stock Android we cannot load a kernel module. Emulate Mach ports in userspace (a daemon over Unix sockets) | F3 |
 | XPC / launchd | Userspace emulation of the small subset the frameworks use | F3 |
 | Sandboxing, entitlements | Not enforced by us; entitlements are metadata we read and ignore. Android's own sandbox applies | F1 (as "ignore") |
@@ -317,7 +317,7 @@ Build order: loader → libSystem shim → objc → CoreFoundation → Foundatio
 
 ## 12. Major risks
 
-1. **TLS on arm64 (TPIDRRO_EL0)**, may force binary patching or limit us to our own compiled fixtures. Needs an experiment in Phase 3 to 4, not Phase 6.
+1. **Apple-built system code touching `TPIDRRO_EL0`**, downgraded after the Week 3 experiment: it affects only Apple's own binaries, which we never load. App code uses TLV descriptors we can implement. Re-check when objc4 is ported.
 2. **Closed-source UIKit/CoreAnimation/CoreText**, caps compatibility; scope is UIKit-lite.
 3. **objc4 port complexity**, dyld coupling.
 4. **Android execution restrictions**, SELinux, W^X, per-API behavior.
@@ -370,3 +370,21 @@ Explicitly **not** in the MVP: UIKit, graphics, Swift, audio, x86-64 emulators, 
 6. `adb/` + pytest runs steps above on an ARM64 emulator and asserts logcat content.
 
 Each step ends with: design note, interface header, complete buildable code, build command, ADB command, expected output, troubleshooting. I'll produce those per step, starting with `AdbService` and the Mach-O parser.
+
+
+---
+
+## 16. Findings log
+
+**Week 2**
+- ld64.lld (LLVM 18) produces classic dyld-info opcodes when targeting iOS 14 and chained fixups (pointer format 2, import format 1) when linked with `-fixup_chains` at iOS 16. Both decoders are implemented and fixture-tested.
+- Lazy-bind streams never emit `SET_TYPE`; the type is implicitly "pointer".
+- Fixture binaries need `dyld_stub_binder` from the libSystem stub when lazy binding is used.
+
+**Week 3**
+- The loader maps segments into anonymous memory, applies rebases then binds, then sets final protections. Lazy pointers are bound eagerly, so `dyld_stub_binder` is a shim that aborts if ever called.
+- A lazy pointer slot is both rebased and bound; binds must be applied last.
+- All three fixtures execute through the loader on an emulated arm64 CPU (QEMU user mode) with correct output and exit codes. This validates the loading logic, not Android specifics: execution under Android's SELinux and real hardware is verified separately (see README).
+- Thread-locals: see the TLS row in section 4F. Not yet implemented in the runtime.
+- Variadic functions (printf family) use a different argument convention on Darwin arm64 than AAPCS64, so they need dedicated shims.
+- Robustness: UBSan found a misaligned-store bug reachable from hostile input; fixed with memcpy-based access. Fuzzing covers parse, fixup decoding and the loader's mapping code.
